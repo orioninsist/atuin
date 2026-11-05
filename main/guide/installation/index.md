@@ -20,6 +20,14 @@ curl --proto '=https' --tlsv1.2 -LsSf https://setup.atuin.sh | sh -s -- --non-in
 
 The script also automatically detects non-interactive environments (piped input, no TTY) and skips the prompts in those cases.
 
+Anything else you pass goes to `atuin setup`, which starts from those choices. For example, to leave the up arrow to your shell and keep everything on this machine:
+
+```
+curl --proto '=https' --tlsv1.2 -LsSf https://setup.atuin.sh | sh -s -- --no-up-arrow --sync off
+```
+
+Run `atuin setup --help` for every option.
+
 [**Set up sync** - Move on to the next step, or read on to manually install Atuin instead.](https://docs.atuin.sh/guide/sync/index.md)
 
 ### On Windows
@@ -33,6 +41,14 @@ Write-Output 'atuin init powershell | Out-String | Invoke-Expression' >> $PROFIL
 ```
 
 Note that the `$PROFILE` path may depend on your PowerShell version.
+
+Installing for every user
+
+By default, WinGet installs Atuin for your user only, which doesn't need administrator rights. To install it for every user on the machine, add `--scope machine`:
+
+```
+winget install -e Atuinsh.Atuin --scope machine
+```
 
 You may also want to try the `default-powershell` [theme](https://docs.atuin.sh/guide/theming/index.md), which uses the default PowerShell syntax colors.
 
@@ -54,13 +70,13 @@ cargo install atuin --locked
 brew install atuin
 ```
 
-Atuin is also available in [MacPorts](https://ports.macports.org/port/atuin/)
+Atuin is also available in [MacPorts](https://ports.macports.org/port/atuin/):
 
 ```
 sudo port install atuin
 ```
 
-Atuin is also installable using [mise](https://github.com/jdx/mise)
+Atuin is also installable using [mise](https://github.com/jdx/mise):
 
 ```
 mise use -g atuin@latest
@@ -72,22 +88,12 @@ This repository is a flake, and can be installed using `nix profile`:
 nix profile install "github:atuinsh/atuin"
 ```
 
-Atuin is also available in [nixpkgs](https://github.com/NixOS/nixpkgs):
-
-```
-nix-env -f '<nixpkgs>' -iA atuin
-```
+Linux builds of `main` are cached on [Cachix](https://atuin.cachix.org). Run `cachix use atuin` first to download them instead of building from source.
 
 Atuin is available in the Arch Linux [extra repository](https://archlinux.org/packages/extra/x86_64/atuin/):
 
 ```
 pacman -S atuin
-```
-
-Atuin is available in the Void Linux [repository](https://github.com/void-linux/void-packages/tree/master/srcpkgs/atuin):
-
-```
-sudo xbps-install atuin
 ```
 
 Atuin is available in the Termux package repository:
@@ -99,10 +105,10 @@ pkg install atuin
 Atuin is installable from github-releases directly:
 
 ```
-# line 1: `atuin` binary as command, from github release, only look at .tar.gz files, use the `atuin` file from the extracted archive
+# line 1: `atuin` binary as command, from github release, only look at .tar.gz files (excluding server), use the `atuin` file from the extracted archive
 # line 2: setup at clone(create init.zsh, completion)
 # line 3: pull behavior same as clone, source init.zsh
-zinit ice as"command" from"gh-r" bpick"atuin-*.tar.gz" mv"atuin*/atuin -> atuin" \
+zinit ice as"command" from"gh-r" bpick"atuin-*.tar.gz~*server*" mv"atuin*/atuin -> atuin" \
     atclone"./atuin init zsh > init.zsh; ./atuin gen-completions --shell zsh > _atuin" \
     atpull"%atclone" src"init.zsh"
 zinit light atuinsh/atuin
@@ -197,14 +203,14 @@ to your `is-interactive` block in your `~/.config/fish/config.fish` file
 Run in *Nushell*:
 
 ```
-mkdir ~/.local/share/atuin/
-atuin init nu | save ~/.local/share/atuin/init.nu
+mkdir ~/.atuin/
+atuin init nu | save ~/.atuin/init.nu
 ```
 
 Add to `config.nu`:
 
 ```
-source ~/.local/share/atuin/init.nu
+source ~/.atuin/init.nu
 ```
 
 Optional: Atuin pty-proxy
@@ -212,15 +218,15 @@ Optional: Atuin pty-proxy
 pty-proxy is a lightweight pty proxy that renders the Atuin popup over your previous output, restoring it when closed — no clearing, no fullscreen. To use pty-proxy with Nushell, generate the init script:
 
 ```
-mkdir ~/.local/share/atuin/
-atuin pty-proxy init nu | save -f ~/.local/share/atuin/pty-proxy-init.nu
+mkdir ~/.atuin/
+atuin pty-proxy init nu | save -f ~/.atuin/pty-proxy-init.nu
 ```
 
 Then source it as early as possible in your `config.nu`, *before* the regular atuin init:
 
 ```
-source ~/.local/share/atuin/pty-proxy-init.nu
-source ~/.local/share/atuin/init.nu
+source ~/.atuin/pty-proxy-init.nu
+source ~/.atuin/init.nu
 ```
 
 Nushell's `source` command requires a static file path, so you must pre-generate both files.
@@ -242,6 +248,12 @@ atuin init powershell | Out-String | Invoke-Expression
 ## Upgrade
 
 Run `atuin update`, and if that command isn't available, run the install script again.
+
+If GitHub's API rate limit prevents the update, set `ATUIN_GITHUB_TOKEN` to a GitHub token. For example, if you use the GitHub CLI:
+
+```
+ATUIN_GITHUB_TOKEN="$(gh auth token)" atuin update
+```
 
 If you used a package manager to install Atuin, then you should also use your package manager to update Atuin.
 
